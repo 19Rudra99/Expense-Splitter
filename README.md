@@ -11,7 +11,9 @@ A full-stack web app for splitting shared expenses in IIT-R hostel life—a clea
 
 ## Proposed Implementation Approach
 
-All features below are planned. Development has yet to begin.
+Milestone 1 includes the responsive dashboard and empty section views. Authentication, data storage, splitting and settlements are planned.
+
+For local development, use Node.js 24 and run `npm ci`, then `npm run dev`. Run `npm run lint` and `npm run build` before submitting changes.
 
 - Build a responsive interface with React (JavaScript), Vite and Tailwind CSS.
 - Use Supabase Authentication and PostgreSQL with row-level security so signed-in students can create groups and only authorized members can manage membership.
