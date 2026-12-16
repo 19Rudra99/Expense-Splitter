@@ -1,88 +1,81 @@
-# Expense Splitter 
+# Expense Splitter
 
-A full stack web app for splitting shared expenses among hostel friends in the canteen, on a trip or anywhere they deal with payments as a group. Users can create groups, log expenses with equal, exact amount, or percentage splits, track live balances of who owes whom, and get a Settle-Up plan that minimizes(not really but gives less and optimised number of transaction) the total number of payments needed.
+A full-stack web app for splitting shared expenses among IIT Roorkee hostel friends. Groups can log expenses from canteen orders, trips, or other shared activities, split bills equally or by exact amounts or percentages, and track live balances of who owes whom. Settle-Up suggests an optimized set of transfers to clear outstanding balances and lets members record completed payments.
 
-**Author:** Rudra (IIT Roorkee, ECE)
-**Status:** Proposal for the initial PR. The plan below will be refined as build progresses.
+**Author:** Rudra (IIT Roorkee, ECE)  
+**Status:** Initial proposal (subject to refinement as build progresses)
 
 ## Scope
 
-**In scope**
-
-- Accounts, groups, and joining a group with an invite code.
-- Expenses with equal, exact-amount, and percentage splits, with history, edit, and delete
-- Live balances calculated from the recorded expenses and payments
-- Settle-Up: a greedy plan that reduces the number of payments, plus recording completed payments
-- A mobile-friendly interface, deployed online and tested on real hostel expenses
-
+- User accounts, groups, and joining a group with an invite code
+- Equal, exact-amount, and percentage splits
+- Expense history with editing and deletion
+- Live balances calculated from recorded expenses and payments
+- Suggested settlement transfers (Settle-Up) and recorded repayments
+- A mobile-friendly web app deployed online and tested on real hostel expenses
 
 ## Approach
 
-The app has three parts: a React frontend, a FastAPI backend that holds all the business rules, and a PostgreSQL database hosted on Supabase. The frontend collects input and displays results. The backend validates every request, checks group membership, and performs the split and settlement calculations. The database stores the records.
-
+React handles forms and displays expenses and balances. FastAPI validates requests, checks group membership, and calculates splits and settlements. PostgreSQL on Supabase stores groups, memberships, expenses, shares, and repayments.
 
 **Design decisions**
 
-1. **Money is stored as integer paise**, which avoids floating-point errors.
-2. **Leftover paise are distributed by a fixed rule** (for example, in member order), so the same input always gives the same split and totals always match exactly.
-3. **Balances are derived, not stored.** They are computed from expenses, splits, and recorded settlements, so editing or deleting an expense cannot leave them out of sync.
-4. **Settle-Up uses a greedy, heap-based algorithm.** It reduces the number of payments but does not always find the true minimum; I will document this limitation.
-5. **Authorization lives in the backend.** Every group request is checked against membership, whatever the interface shows.
+1. **Store amounts as integer paise:** Avoids floating-point rounding errors. Leftover paise are allocated by a fixed rule (e.g., member order), so totals always match.
+2. **Derive balances rather than storing them:** Balances are computed from expenses, shares, and recorded repayments, so editing or deleting an expense never leaves totals out of sync.
+3. **Greedy, heap-based Settle-Up algorithm:** Clears outstanding balances while reducing the number of transfers. Because a greedy approach does not always find the theoretical minimum, this trade-off will be documented.
+4. **Backend-enforced authorization:** FastAPI verifies the signed-in user's token and checks group membership on every group request, regardless of what the UI displays.
 
 ## Proposed Tech Stack
 
-This is a proposal, not a final decision.
+*This is a proposal and may be adjusted during implementation.*
 
 | Layer | Choice | Reason |
-|---|---|---|
-| Frontend | React + Vite | Forms and live balances change often, and components keep that UI manageable |
-| Styling | Plain CSS (Flexbox, Grid, media queries) | Already covered in my fundamentals week, and avoids learning a CSS framework alongside React |
-| Backend | FastAPI (Python) | Pydantic validation rejects malformed amounts and split inputs at the API boundary, and auto-generated docs let me test endpoints before the UI exists |
-| Database | PostgreSQL on Supabase | Expenses, splits, and members are naturally relational, and transactions let an expense and its splits be saved together or not at all |
-| Authentication | Supabase Auth | Avoids hand-rolling password storage; the backend verifies the issued token and handles authorization itself |
-| ORM | SQLAlchemy | Maps tables to Python classes and uses parameterized queries |
-| Testing | pytest | Split and settlement logic needs thorough tests, including rounding edge cases |
-| Deployment (tentative) | Vercel (frontend), Render (backend) | Free tiers and the hosts suggested for the program; to be confirmed |
+| --- | --- | --- |
+| Frontend | React + Vite | Components keep dynamic forms and live balance views manageable, and Vite handles dev and builds. |
+| Styling | Plain CSS | Flexbox, Grid, and media queries cover mobile layouts while building on Week 1 without adding a framework. |
+| Backend | FastAPI (Python) | Pydantic validates malformed amounts and splits at the API boundary, and auto-generated docs let me test endpoints before the UI is ready. |
+| Database | PostgreSQL on Supabase | Relational tables fit groups and expenses naturally, and transactions save an expense and its shares atomically. |
+| Authentication | Supabase Auth | Handles signup and login securely; FastAPI verifies the issued token and enforces group authorization. |
+| ORM | SQLAlchemy | Maps database tables to Python models and uses parameterized queries. |
+| Testing | pytest | Parameterized unit tests cover split types, paise-rounding edge cases, and settlement logic. |
+| Deployment (tentative) | Vercel (frontend), Render (backend) | Free tiers suited for hosting the React frontend and FastAPI backend separately; to be confirmed. |
 
 ## Roadmap
 
-### Week 1: Fundamentals (done)
+### Week 1 — Building fundamentals (completed)
 
-Python through its documentation (about 2-3 days at 3-5 hours a day), Git and GitHub (about 2 hours), HTML and CSS (about 8 hours), and how the web works (about 1 hour).
+- Worked through the Python documentation over 2–3 days (about 4-5 hours/day).
+- Spent about 2 hours on Git and GitHub, 8 hours on HTML and CSS, and 1 hour on how the web works.
 
-### Week 2: Database and backend
+### Week 2 — Database, backend, and first expense flow
 
-- Learn SQL and relational design, then design the tables: Users, Groups, Group Members, Expenses, Splits, Settlements
-- Set up PostgreSQL on Supabase and connect to it with SQLAlchemy
-- Implement and unit-test the three split types and the balance calculation
-- Learn FastAPI and build the endpoints for groups, expenses, and balances
-- Add signup and login through Supabase Auth, token verification, and group-level access control
-- Implement the Settle-Up algorithm and the recording of settlements
+- Design the PostgreSQL schema for users, groups, memberships, expenses, shares, and repayments.
+- Set up Supabase Auth and build FastAPI endpoints for creating groups, recording expenses, and reading balances, with group-membership checks on every request.
+- Implement and unit-test split and balance calculations, including integer-paise rounding.
+- Connect a basic React form to the API so a signed-in member can add an equally split bill and see updated balances.
 
-**Milestone:** the full flow (sign up, create a group, add an expense, view balances, get a settle-up plan) works through the API's auto-generated docs.
+**Milestone:** A signed-in user can create a group, log an equally split expense from a basic React UI, and see live balances updated from the backend.
 
-### Week 3: Frontend and first deployment
+### Week 3 — Complete expense and settlement flows
 
-- Learn the JavaScript needed for the frontend (`fetch`, `async/await`) and React basics
-- Build the screens: login and signup, groups, add expense, history with edit and delete, balances, and Settle-Up
-- Connect the frontend to the API
-- Deploy a first live version, with environment variables and CORS configured
+- Finish the login, signup, and group screens, including joining with an invite code.
+- Add exact-amount and percentage splits to the form, plus expense history with editing and deletion.
+- Implement Settle-Up, connect it to the balance view, and allow members to record completed payments.
+- Deploy the frontend and backend with CORS and environment variables configured, and verify the full flow live.
 
-**Milestone:** the complete flow works end to end on a live URL.
+**Milestone:** The complete flow (auth, groups, all three split types, edit/delete, balances, and Settle-Up) works end to end on a live URL.
 
-### Week 4: Polish, testing, and evaluation readiness
+### Week 4 — Test, polish, and prepare for evaluation
 
-1. Frontend touch-up: mobile layout, loading, error, and empty states, clear validation messages
-2. Overall site touch-up: consistent navigation and styling, and edge cases across the flow
-3. Real testing with 3-4 friends on actual expenses, then bug fixes
-4. Optional stretch features (UPI links, CSV export), only if the core is stable
-5. Security and testing pass: access-control tests, database permissions, input validation, XSS and SQL-injection review, and handling of secrets
-6. Final README with setup instructions and screenshots, a 2-minute demo video, and a clean repository
+- Test the app with 3–4 hostel friends on real shared expenses; fix mobile layout, navigation, validation feedback, and loading/error/empty states.
+- Run a testing and security pass: verify rounding, edit/delete edge cases, cross-group access control, database permissions, input validation, XSS/SQL-injection defenses, and secrets handling.
+- Optional stretch features (only if the core is stable): UPI payment links for faster settlements or CSV export for expense history.
+- Finalize the `README.md` with setup instructions, screenshots, and brief project notes (tools used, what broke, what I learned), and record a 2-minute demo following a bill from entry to repayment.
 
-**Milestone:** a deployed, working expense splitter that friends actually use, with tested settlement logic.
-
+**Milestone:** A deployed, tested expense splitter actively used by friends, backed by a clean repository and demo video.
 
 ## Deliverables
-- Deployed web app with user accounts, groups, and equal/exact/percentage splits
-- Working Settle-Up flow that minimizes payments and records settlements
-- Clean GitHub repository with `README.md`, short project notes (tools used, what broke, what you learned), and a 2-minute demo video
+
+- A deployed web app with user accounts, groups, and equal, exact-amount, and percentage splits
+- A working Settle-Up flow that suggests transfers to clear balances and records completed payments
+- A clean GitHub repository with `README.md` (setup instructions, screenshots, and brief project notes) and a 2-minute demo video
